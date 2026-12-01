@@ -1,0 +1,51 @@
+name: feed
+
+# Builds feed.json for the Active Greystones app and publishes it with GitHub Pages.
+# The code that builds it lives in a private repository, read here with a read-only key.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: dubadub/active-greystones
+          ssh-key: ${{ secrets.CODE_DEPLOY_KEY }}
+          path: code
+          sparse-checkout: feed
+      - id: pages
+        uses: actions/configure-pages@v6
+      - name: Build feed
+        working-directory: code/feed
+        env:
+          FEED_URL: ${{ steps.pages.outputs.base_url }}/feed.json
+        run: python3 -m greystones_feed.build "$GITHUB_WORKSPACE/site/feed.json"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
