@@ -5,7 +5,9 @@ name: feed
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    # Every 15 minutes, off the quarter hours: GitHub delays or drops runs
+    # scheduled at its busiest minutes, such as the top of the hour.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions:
